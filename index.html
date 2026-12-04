@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>creovibe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #faf7f2; --surface: #ffffff; --ink: #1d1b19; --muted: #6b655e;
+  --line: #e8e2d9; --accent: #d9582b; --accent-ink: #ffffff; --soft: #f3ece2;
+  --danger: #b42318; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 22px rgba(0,0,0,.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15130f; --surface: #201d17; --ink: #f4efe8; --muted: #a39b91;
+    --line: #3a342b; --accent: #f08a5d; --accent-ink: #1a1410; --soft: #2a261e;
+    --danger: #ff8a80; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15130f; --surface: #201d17; --ink: #f4efe8; --muted: #a39b91;
+  --line: #3a342b; --accent: #f08a5d; --accent-ink: #1a1410; --soft: #2a261e;
+  --danger: #ff8a80; --shadow: none; color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 22px 16px 56px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.brand { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+.brand span { color: var(--accent); }
+.tag { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.nav { display: flex; gap: 16px; font-size: 14px; }
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.btn { appearance: none; border: 0; border-radius: 999px; padding: 11px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:disabled { opacity: .5; cursor: default; }
+.btn-ghost { background: var(--soft); color: var(--ink); }
+input, select, textarea {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; width: 100%;
+}
+#search { margin-top: 20px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip .n { margin-left: 6px; font-size: 12px; opacity: .6; }
+.status { margin: 8px 0 0; min-height: 1.2em; font-size: 13px; color: var(--muted); }
+.cat { margin-top: 30px; }
+.cat-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+.cat-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.count { color: var(--muted); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.card {
+  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; overflow: hidden; box-shadow: var(--shadow);
+}
+.thumb { height: 92px; display: flex; align-items: center; justify-content: center; font-size: 40px; background: var(--soft); }
+.card-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.card-cat { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.card h3 { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.price { font-weight: 700; }
+.note {
+  margin: 0; font-size: 14px; color: var(--muted); display: -webkit-box;
+  -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.card-actions { margin-top: auto; padding-top: 10px; display: flex; }
+.buy {
+  flex: 1; text-align: center; text-decoration: none; background: var(--ink); color: var(--bg);
+  border-radius: 999px; padding: 10px 12px; font-size: 14px; font-weight: 600;
+}
+.empty {
+  margin-top: 36px; padding: 40px 20px; text-align: center; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 20px;
+}
+.empty h2 { margin: 0 0 6px; color: var(--ink); font-size: 20px; }
+.panel {
+  margin-top: 24px; max-width: 560px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow);
+}
+.panel h2 { margin: 0; font-size: 20px; }
+.muted { margin: 0; color: var(--muted); font-size: 14px; }
+.admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-list { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.row {
+  display: flex; align-items: center; gap: 12px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+}
+.row .icon {
+  width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: var(--soft);
+  display: flex; align-items: center; justify-content: center; font-size: 22px;
+}
+.row .info { flex: 1; min-width: 0; }
+.row .info strong { display: block; overflow-wrap: anywhere; }
+.row .info span { font-size: 13px; color: var(--muted); }
+.acts { display: flex; gap: 6px; flex: 0 0 auto; }
+.small-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.small-btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+.linkish {
+  align-self: flex-start; background: none; border: 0; padding: 0; margin-top: 18px;
+  color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer;
+}
+footer { margin-top: 48px; text-align: center; font-size: 13px; color: var(--muted); }
+dialog {
+  width: min(480px, calc(100% - 32px)); padding: 0; border: 0; border-radius: 20px;
+  background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.25);
+}
+dialog::backdrop { background: rgba(10,8,6,.5); }
+.dlg { display: flex; flex-direction: column; gap: 14px; padding: 22px; margin: 0; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; }
+.dlg-head h2 { margin: 0; font-size: 20px; }
+.x {
+  width: 34px; height: 34px; border: 0; border-radius: 999px; background: var(--soft);
+  color: var(--ink); font-size: 18px; cursor: pointer;
+}
+label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+label small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+textarea { min-height: 72px; resize: vertical; }
+.err { min-height: 1.2em; margin: 0; font-size: 14px; color: var(--danger); }
+.dlg-foot { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 520px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card h3 { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 class="brand">creo<span>vibe</span></h1>
+      <p class="tag">Amazon finds, sorted by room and category.</p>
+    </div>
+    <nav class="nav">
+      <a href="#" id="navShop" aria-current="page">Shop</a>
+      <a href="#admin" id="navAdmin">Admin</a>
+    </nav>
+  </header>
+
+  <section id="shop">
+    <input id="search" type="search" placeholder="Search finds" aria-label="Search finds">
+    <div class="chips" id="chips" role="group" aria-label="Categories"></div>
+    <p class="status" id="shopStatus" role="status"></p>
+    <main id="shopMain"></main>
+  </section>
+
+  <section id="admin" hidden>
+    <form class="panel" id="authForm" hidden>
+      <h2>Connect GitHub</h2>
+      <p class="muted">Only people with write access to this repository can publish. Paste a fine-grained token that has Contents read and write access to this repository only. It is stored in this browser and never shown on the site.</p>
+      <label><span>Repository</span><input id="repo" placeholder="yourname/creovibe" autocomplete="off"></label>
+      <label><span>Branch</span><input id="branch" placeholder="main" autocomplete="off"></label>
+      <label><span>Access token</span><input id="tok" type="password" autocomplete="off"></label>
+      <p class="err" id="authErr" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Connect</button>
+    </form>
+
+    <div id="manager" hidden>
+      <div class="admin-bar">
+        <p class="status" id="adminStatus" role="status"></p>
+        <div class="btns">
+          <button class="btn btn-ghost" id="addBtn" type="button">+ Add product</button>
+          <button class="btn btn-ghost" id="discardBtn" type="button">Discard changes</button>
+          <button class="btn btn-primary" id="publishBtn" type="button" disabled>Publish to website</button>
+        </div>
+      </div>
+      <div class="row-list" id="adminList"></div>
+      <button class="linkish" id="signOutBtn" type="button">Sign out on this device</button>
+    </div>
+  </section>
+
+  <footer>creovibe · Every link opens on Amazon.</footer>
+</div>
+
+<dialog id="itemDlg" aria-labelledby="dlgTitle">
+  <form class="dlg" id="itemForm" novalidate>
+    <div class="dlg-head">
+      <h2 id="dlgTitle">Add a product</h2>
+      <button class="x" id="closeDlg" type="button" aria-label="Close">×</button>
+    </div>
+    <label><span>Product name</span>
+      <input id="fName" maxlength="120" placeholder="e.g. Bamboo drawer organizer">
+    </label>
+    <label><span>Category</span>
+      <select id="fCat"></select>
+    </label>
+    <label><span>Amazon link</span>
+      <input id="fLink" placeholder="https://www.amazon.com/..." inputmode="url">
+      <small>Paste the full link. Short amzn.to links work too.</small>
+    </label>
+    <label><span>Price <small>(optional)</small></span>
+      <input id="fPrice" maxlength="40" placeholder="$24.99">
+    </label>
+    <label><span>Why you love it <small>(optional)</small></span>
+      <textarea id="fNote" maxlength="200"></textarea>
+    </label>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="cancelDlg" type="button">Cancel</button>
+      <button class="btn btn-primary" type="submit">Save find</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const FILE = "products.json";
+
+const CATEGORIES = [
+  { id: "fashion", name: "Fashion", icon: "👗" },
+  { id: "kitchen", name: "Kitchen Essentials", icon: "🍳" },
+  { id: "living", name: "Living Room", icon: "🛋️" },
+  { id: "bedroom", name: "Bedroom", icon: "🛏️" },
+  { id: "bathroom", name: "Bathroom", icon: "🛁" },
+  { id: "garden", name: "Garden & Outdoor", icon: "🌿" },
+  { id: "office", name: "Home Office", icon: "💻" },
+  { id: "tech", name: "Tech & Gadgets", icon: "🎧" },
+  { id: "beauty", name: "Beauty & Self-Care", icon: "💄" },
+  { id: "fitness", name: "Fitness & Wellness", icon: "🧘" },
+  { id: "kids", name: "Kids & Baby", icon: "🧸" },
+  { id: "pets", name: "Pets", icon: "🐾" },
+  { id: "tools", name: "Tools & DIY", icon: "🔧" },
+  { id: "lighting", name: "Lighting", icon: "💡" },
+  { id: "storage", name: "Storage & Organization", icon: "📦" },
+  { id: "travel", name: "Travel", icon: "🧳" }
+];
+const catById = {};
+CATEGORIES.forEach(c => { catById[c.id] = c; });
+const FALLBACK = { icon: "🛍️", name: "Other" };
+
+let shopProducts = [];
+let shopCat = "all";
+let shopQuery = "";
+let draft = [];
+let remoteSha = null;
+let loaded = false;
+let dirty = false;
+let armedId = null;
+let editingId = null;
+let settings = loadSettings();
+
+function guessRepo() {
+  if (!location.hostname.endsWith(".github.io")) return "";
+  const owner = location.hostname.split(".")[0];
+  const first = location.pathname.split("/").filter(Boolean)[0];
+  return owner + "/" + (first || owner + ".github.io");
+}
+function loadSettings() {
+  const base = { token: "", repo: guessRepo(), branch: "main" };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem("creovibe-admin") || "{}")); }
+  catch (e) { return base; }
+}
+function saveSettings() {
+  try { localStorage.setItem("creovibe-admin", JSON.stringify(settings)); } catch (e) {}
+}
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
+function isSafeLink(s) {
+  try { const u = new URL(s); return u.protocol === "https:" && !!u.hostname; }
+  catch (e) { return false; }
+}
+function setAdminStatus(msg) { $("adminStatus").textContent = msg; }
+
+/* ---------- Storefront ---------- */
+
+function renderShop() {
+  const counts = {};
+  shopProducts.forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
+  const chips = $("chips");
+  chips.textContent = "";
+  const options = [{ id: "all", name: "All", n: shopProducts.length }]
+    .concat(CATEGORIES.map(c => ({ id: c.id, name: c.name, n: counts[c.id] || 0 })));
+  options.forEach(opt => {
+    const b = el("button", "chip", opt.name);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(shopCat === opt.id));
+    b.append(el("span", "n", String(opt.n)));
+    b.addEventListener("click", () => { shopCat = opt.id; renderShop(); });
+    chips.append(b);
+  });
+
+  const main = $("shopMain");
+  main.textContent = "";
+  if (!shopProducts.length) {
+    main.append(el("div", "empty", "No finds yet. Check back soon."));
+    return;
+  }
+  const q = shopQuery.trim().toLowerCase();
+  const matches = shopProducts.filter(p =>
+    (shopCat === "all" || p.category === shopCat) &&
+    (!q || [p.name, p.note, p.price, (catById[p.category] || FALLBACK).name]
+      .some(v => v && String(v).toLowerCase().includes(q))));
+  if (!matches.length) {
+    main.append(el("div", "empty", q ? "No finds match that search." : "No finds in this category yet."));
+    return;
+  }
+  CATEGORIES.forEach(c => {
+    if (shopCat !== "all" && shopCat !== c.id) return;
+    const list = matches.filter(p => p.category === c.id).sort(byNewest);
+    if (!list.length) return;
+    const sec = el("section", "cat");
+    const head = el("div", "cat-head");
+    head.append(
+      el("h2", "", c.icon + " " + c.name),
+      el("span", "count", list.length + (list.length === 1 ? " find" : " finds"))
+    );
+    const grid = el("div", "grid");
+    list.forEach(p => grid.append(shopCard(p)));
+    sec.append(head, grid);
+    main.append(sec);
+  });
+}
+
+function shopCard(p) {
+  const c = catById[p.category] || FALLBACK;
+  const art = el("article", "card");
+  const thumb = el("div", "thumb", c.icon);
+  thumb.setAttribute("aria-hidden", "true");
+  const body = el("div", "card-body");
+  body.append(el("div", "card-cat", c.name), el("h3", "", p.name));
+  if (p.price) body.append(el("div", "price", p.price));
+  if (p.note) body.append(el("p", "note", p.note));
+  if (isSafeLink(p.link)) {
+    const a = el("a", "buy", "View on Amazon ↗");
+    a.href = p.link;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    const acts = el("div", "card-actions");
+    acts.append(a);
+    body.append(acts);
+  }
+  art.append(thumb, body);
+  return art;
+}
+
+async function loadShop() {
+  try {
+    const res = await fetch(FILE, { cache: "no-store" });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    shopProducts = Array.isArray(data.products) ? data.products : [];
+  } catch (e) {
+    shopProducts = [];
+    $("shopStatus").textContent = "Couldn’t load finds right now. Try refreshing the page.";
+  }
+  renderShop();
+}
+
+/* ---------- Admin: GitHub ---------- */
+
+const fileUrl = () => `https://api.github.com/repos/${settings.repo}/contents/${FILE}`;
+const authHeaders = () => ({ Authorization: "Bearer " + settings.token, Accept: "application/vnd.github+json" });
+
+function failMessage(status) {
+  if (status === 401) return "GitHub didn’t accept that token. Check that you copied all of it.";
+  if (status === 403) return "This token can’t change that repository. Give it Contents read and write access.";
+  if (status === 404) return "Repository not found. Check the owner/name spelling.";
+  if (status === 409) return "The file changed on GitHub since you loaded it. Click Discard changes to reload, then try again.";
+  return "GitHub returned an error (" + status + "). Try again.";
+}
+
+async function loadDraft() {
+  setAdminStatus("Loading from GitHub…");
+  const res = await fetch(fileUrl() + "?ref=" + encodeURIComponent(settings.branch), { headers: authHeaders() });
+  if (res.status === 404) {
+    const repo = await fetch("https://api.github.com/repos/" + settings.repo, { headers: authHeaders() });
+    if (!repo.ok) throw new Error(failMessage(repo.status));
+    draft = [];
+    remoteSha = null;
+  } else if (!res.ok) {
+    throw new Error(failMessage(res.status));
+  } else {
+    const file = await res.json();
+    const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    draft = Array.isArray(data.products) ? data.products : [];
+    remoteSha = file.sha;
+  }
+  loaded = true;
+  dirty = false;
+  armedId = null;
+  renderAdmin();
+  setAdminStatus(draft.length ? "No unpublished changes." : "No finds yet. Add your first one, then publish.");
+}
+
+async function publish() {
+  $("publishBtn").disabled = true;
+  setAdminStatus("Publishing…");
+  try {
+    const bytes = new TextEncoder().encode(JSON.stringify({ products: draft }, null, 2) + "\n");
+    let bin = "";
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    const body = { message: "Update finds", content: btoa(bin), branch: settings.branch };
+    if (remoteSha) body.sha = remoteSha;
+    const res = await fetch(fileUrl(), {
+      method: "PUT",
+      headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(failMessage(res.status));
+    remoteSha = (await res.json()).content.sha;
+    dirty = false;
+    shopProducts = JSON.parse(JSON.stringify(draft));
+    renderShop();
+    renderAdmin();
+    setAdminStatus("Published. Your site updates within a minute or two.");
+  } catch (err) {
+    renderAdmin();
+    setAdminStatus(err instanceof TypeError ? "Couldn’t reach GitHub. Check your connection." : err.message);
+  }
+}
+
+/* ---------- Admin: editing the draft ---------- */
+
+function flagDirty() {
+  dirty = true;
+  renderAdmin();
+  setAdminStatus("You have unpublished changes.");
+}
+
+function renderAdmin() {
+  $("publishBtn").disabled = !dirty;
+  const list = $("adminList");
+  list.textContent = "";
+  if (!draft.length) {
+    list.append(el("div", "empty", "No finds yet. Tap + Add product to start."));
+    return;
+  }
+  draft.slice().sort(byNewest).forEach(p => {
+    const c = catById[p.category] || FALLBACK;
+    const row = el("div", "row");
+    const icon = el("div", "icon", c.icon);
+    const info = el("div", "info");
+    info.append(el("strong", "", p.name), el("span", "", c.name + (p.price ? " · " + p.price : "")));
+    const acts = el("div", "acts");
+    const edit = el("button", "small-btn", "Edit");
+    edit.type = "button";
+    edit.addEventListener("click", () => openForm(p));
+    const armed = armedId === p.id;
+    const rm = el("button", "small-btn" + (armed ? " armed" : ""), armed ? "Tap to confirm" : "Remove");
+    rm.type = "button";
+    rm.addEventListener("click", () => onRemove(p.id));
+    acts.append(edit, rm);
+    row.append(icon, info, acts);
+    list.append(row);
+  });
+}
+
+function onRemove(id) {
+  if (armedId !== id) {
+    armedId = id;
+    renderAdmin();
+    setTimeout(() => { if (armedId === id) { armedId = null; renderAdmin(); } }, 3500);
+    return;
+  }
+  armedId = null;
+  draft = draft.filter(p => p.id !== id);
+  flagDirty();
+}
+
+function showErr(msg) { $("fErr").textContent = msg; }
+
+function openForm(p) {
+  editingId = p ? p.id : null;
+  $("dlgTitle").textContent = p ? "Edit find" : "Add a product";
+  $("fName").value = p ? p.name : "";
+  $("fCat").value = p ? p.category : CATEGORIES[0].id;
+  $("fLink").value = p ? p.link : "";
+  $("fPrice").value = p ? (p.price || "") : "";
+  $("fNote").value = p ? (p.note || "") : "";
+  showErr("");
+  $("itemDlg").showModal();
+  $("fName").focus();
+}
+
+$("itemForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("fName").value.trim();
+  let link = $("fLink").value.trim();
+  if (link && !/^[a-z]+:\/\//i.test(link)) link = "https://" + link;
+  if (!name) return showErr("Add a name for this find.");
+  if (!isSafeLink(link)) return showErr("Paste a valid link to the product.");
+  const data = {
+    name: name.slice(0, 120),
+    category: $("fCat").value,
+    link,
+    price: $("fPrice").value.trim().slice(0, 40),
+    note: $("fNote").value.trim().slice(0, 200)
+  };
+  if (editingId) {
+    draft = draft.map(p => p.id === editingId ? Object.assign({}, p, data) : p);
+  } else {
+    draft = draft.concat([Object.assign({ id: newId(), createdAt: Date.now() }, data)]);
+  }
+  $("itemDlg").close();
+  flagDirty();
+});
+
+$("addBtn").addEventListener("click", () => openForm(null));
+$("closeDlg").addEventListener("click", () => $("itemDlg").close());
+$("cancelDlg").addEventListener("click", () => $("itemDlg").close());
+$("publishBtn").addEventListener("click", publish);
+$("discardBtn").addEventListener("click", () => {
+  loadDraft().catch(err => setAdminStatus(err.message));
+});
+$("signOutBtn").addEventListener("click", () => {
+  settings.token = "";
+  saveSettings();
+  loaded = false;
+  draft = [];
+  dirty = false;
+  remoteSha = null;
+  showAdmin();
+});
+
+/* ---------- Admin: connect and routing ---------- */
+
+function authErr(msg) { $("authErr").textContent = msg; }
+
+$("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const repo = $("repo").value.trim();
+  const token = $("tok").value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return authErr("Enter the repository as owner/name, for example yourname/creovibe.");
+  if (!token) return authErr("Paste your GitHub token.");
+  settings = { token, repo, branch: $("branch").value.trim() || "main" };
+  loaded = false;
+  authErr("");
+  try {
+    await loadDraft();
+    saveSettings();
+    $("tok").value = "";
+    showAdmin();
+  } catch (err) {
+    settings.token = "";
+    authErr(err instanceof TypeError ? "Couldn’t reach GitHub. Check your connection." : err.message);
+  }
+});
+
+function showAdmin() {
+  const ready = !!(settings.token && settings.repo);
+  $("authForm").hidden = ready;
+  $("manager").hidden = !ready;
+  if (ready && !loaded) loadDraft().catch(err => setAdminStatus(err.message));
+}
+
+function route() {
+  const admin = location.hash === "#admin";
+  $("shop").hidden = admin;
+  $("admin").hidden = !admin;
+  $("navShop").setAttribute("aria-current", admin ? "false" : "page");
+  $("navAdmin").setAttribute("aria-current", admin ? "page" : "false");
+  if (admin) showAdmin();
+}
+
+window.addEventListener("hashchange", route);
+window.addEventListener("beforeunload", e => {
+  if (dirty) { e.preventDefault(); e.returnValue = ""; }
+});
+
+$("search").addEventListener("input", e => { shopQuery = e.target.value; renderShop(); });
+CATEGORIES.forEach(c => {
+  const o = el("option", "", c.icon + " " + c.name);
+  o.value = c.id;
+  $("fCat").append(o);
+});
+$("repo").value = settings.repo;
+$("branch").value = settings.branch;
+
+route();
+loadShop();
+</script>
+</body>
+</html>
