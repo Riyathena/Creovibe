@@ -74,6 +74,9 @@ input, select, textarea {
 .card-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
 .card-cat { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .card h3 { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.thumb img, .row .icon img { width: 100%; height: 100%; object-fit: cover; }
+.preview { width: 100%; max-height: 180px; object-fit: contain; border-radius: 12px; background: var(--soft); }
+#fRemoveImg { align-self: flex-start; }
 .price { font-weight: 700; }
 .note {
   margin: 0; font-size: 14px; color: var(--muted); display: -webkit-box;
@@ -103,7 +106,7 @@ input, select, textarea {
   border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
 }
 .row .icon {
-  width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: var(--soft);
+  width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: var(--soft); overflow: hidden;
   display: flex; align-items: center; justify-content: center; font-size: 22px;
 }
 .row .info { flex: 1; min-width: 0; }
@@ -213,6 +216,12 @@ textarea { min-height: 72px; resize: vertical; }
     <label><span>Why you love it <small>(optional)</small></span>
       <textarea id="fNote" maxlength="200"></textarea>
     </label>
+    <label><span>Product image <small>(optional)</small></span>
+      <input id="fImg" type="file" accept="image/*">
+      <small>Use your own photo. JPG or PNG works best.</small>
+    </label>
+    <img class="preview" id="fPreview" alt="" hidden>
+    <button class="small-btn" id="fRemoveImg" type="button">Remove image</button>
     <p class="err" id="fErr" role="alert"></p>
     <div class="dlg-foot">
       <button class="btn btn-ghost" id="cancelDlg" type="button">Cancel</button>
@@ -256,6 +265,9 @@ let loaded = false;
 let dirty = false;
 let armedId = null;
 let editingId = null;
+let pendingImages = {};
+let formImageData = null;
+let formImageRemoved = false;
 let settings = loadSettings();
 
 function guessRepo() {
@@ -286,6 +298,54 @@ function isSafeLink(s) {
   catch (e) { return false; }
 }
 function setAdminStatus(msg) { $("adminStatus").textContent = msg; }
+
+function imgSrc(p) { return (p.image && pendingImages[p.image]) || p.image || ""; }
+
+function thumbFor(p, c, cls = "thumb") {
+  const box = el("div", cls, c.icon);
+  box.setAttribute("aria-hidden", "true");
+  const src = imgSrc(p);
+  if (src) {
+    const img = el("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = src;
+    box.textContent = "";
+    box.append(img);
+  }
+  return box;
+}
+
+function setPreview(src) {
+  const img = $("fPreview");
+  if (src) { img.src = src; img.hidden = false; }
+  else { img.removeAttribute("src"); img.hidden = true; }
+}
+
+// Resize and compress in the browser so the repository stays small.
+function shrinkImage(file, maxSide = 900) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Couldn’t read that image. Try a JPG or PNG."));
+    };
+    img.src = url;
+  });
+}
 
 /* ---------- Storefront ---------- */
 
@@ -340,8 +400,7 @@ function renderShop() {
 function shopCard(p) {
   const c = catById[p.category] || FALLBACK;
   const art = el("article", "card");
-  const thumb = el("div", "thumb", c.icon);
-  thumb.setAttribute("aria-hidden", "true");
+  const thumb = thumbFor(p, c);
   const body = el("div", "card-body");
   body.append(el("div", "card-cat", c.name), el("h3", "", p.name));
   if (p.price) body.append(el("div", "price", p.price));
@@ -403,16 +462,30 @@ async function loadDraft() {
     remoteSha = file.sha;
   }
   loaded = true;
+  pendingImages = {};
   dirty = false;
   armedId = null;
   renderAdmin();
   setAdminStatus(draft.length ? "No unpublished changes." : "No finds yet. Add your first one, then publish.");
 }
 
+async function uploadImage(path, dataUrl) {
+  const res = await fetch(`https://api.github.com/repos/${settings.repo}/contents/${path}`, {
+    method: "PUT",
+    headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+    body: JSON.stringify({ message: "Add product image", content: dataUrl.split(",")[1], branch: settings.branch })
+  });
+  if (!res.ok) throw new Error(failMessage(res.status));
+}
+
 async function publish() {
   $("publishBtn").disabled = true;
   setAdminStatus("Publishing…");
   try {
+    for (const path of Object.keys(pendingImages)) {
+      await uploadImage(path, pendingImages[path]);
+      delete pendingImages[path];
+    }
     const bytes = new TextEncoder().encode(JSON.stringify({ products: draft }, null, 2) + "\n");
     let bin = "";
     bytes.forEach(b => { bin += String.fromCharCode(b); });
@@ -455,7 +528,7 @@ function renderAdmin() {
   draft.slice().sort(byNewest).forEach(p => {
     const c = catById[p.category] || FALLBACK;
     const row = el("div", "row");
-    const icon = el("div", "icon", c.icon);
+    const icon = thumbFor(p, c, "icon");
     const info = el("div", "info");
     info.append(el("strong", "", p.name), el("span", "", c.name + (p.price ? " · " + p.price : "")));
     const acts = el("div", "acts");
@@ -494,6 +567,10 @@ function openForm(p) {
   $("fLink").value = p ? p.link : "";
   $("fPrice").value = p ? (p.price || "") : "";
   $("fNote").value = p ? (p.note || "") : "";
+  formImageData = null;
+  formImageRemoved = false;
+  $("fImg").value = "";
+  setPreview(p && p.image ? imgSrc(p) : null);
   showErr("");
   $("itemDlg").showModal();
   $("fName").focus();
@@ -513,10 +590,18 @@ $("itemForm").addEventListener("submit", e => {
     price: $("fPrice").value.trim().slice(0, 40),
     note: $("fNote").value.trim().slice(0, 200)
   };
+  const id = editingId || newId();
+  if (formImageData) {
+    const path = "images/" + id + "-" + Date.now().toString(36) + ".jpg";
+    pendingImages[path] = formImageData;
+    data.image = path;
+  } else if (formImageRemoved) {
+    data.image = "";
+  }
   if (editingId) {
     draft = draft.map(p => p.id === editingId ? Object.assign({}, p, data) : p);
   } else {
-    draft = draft.concat([Object.assign({ id: newId(), createdAt: Date.now() }, data)]);
+    draft = draft.concat([Object.assign({ id, createdAt: Date.now() }, data)]);
   }
   $("itemDlg").close();
   flagDirty();
@@ -525,6 +610,25 @@ $("itemForm").addEventListener("submit", e => {
 $("addBtn").addEventListener("click", () => openForm(null));
 $("closeDlg").addEventListener("click", () => $("itemDlg").close());
 $("cancelDlg").addEventListener("click", () => $("itemDlg").close());
+$("fImg").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    formImageData = await shrinkImage(file);
+    formImageRemoved = false;
+    setPreview(formImageData);
+    showErr("");
+  } catch (err) {
+    e.target.value = "";
+    showErr(err.message);
+  }
+});
+$("fRemoveImg").addEventListener("click", () => {
+  formImageData = null;
+  formImageRemoved = true;
+  $("fImg").value = "";
+  setPreview(null);
+});
 $("publishBtn").addEventListener("click", publish);
 $("discardBtn").addEventListener("click", () => {
   loadDraft().catch(err => setAdminStatus(err.message));
